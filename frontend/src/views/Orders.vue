@@ -173,7 +173,12 @@
         </el-form-item>
         <el-form-item label="设备" required>
           <el-select v-model="processForm.equipment_id" placeholder="选择设备" style="width: 100%">
-            <el-option v-for="e in equipments" :key="e.id" :label="e.name" :value="e.id" />
+            <el-option
+              v-for="e in availableEquipments"
+              :key="e.id"
+              :label="e.name"
+              :value="e.id"
+            />
           </el-select>
         </el-form-item>
         <el-form-item label="员工" required>
@@ -234,7 +239,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, computed, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
 import { Search, Plus } from '@element-plus/icons-vue'
 import api from '../api'
@@ -242,6 +247,9 @@ import api from '../api'
 const orders = ref<any[]>([])
 const products = ref<any[]>([])
 const equipments = ref<any[]>([])
+const availableEquipments = computed(() =>
+  equipments.value.filter(e => e.status !== 'abnormal')
+)
 const employees = ref<any[]>([])
 const processRecords = ref<any[]>([])
 const exceptions = ref<any[]>([])

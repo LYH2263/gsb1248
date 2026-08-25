@@ -39,6 +39,7 @@ def create_app():
     import routes.catalog
     import routes.orders
     import routes.reports
+    import routes.inspection
     
     @app.errorhandler(401)
     def handle_unauthorized(error):

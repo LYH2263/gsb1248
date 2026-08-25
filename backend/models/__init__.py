@@ -86,3 +86,41 @@ class ExceptionRecord(db.Model):
     created_at = db.Column(db.DateTime, default=datetime.datetime.utcnow)
     order = db.relationship('ProductionOrder', backref='exceptions')
     process_record = db.relationship('ProcessRecord')
+
+class InspectionPlan(db.Model):
+    __tablename__ = 'inspection_plans'
+    id = db.Column(db.Integer, primary_key=True)
+    equipment_id = db.Column(db.Integer, db.ForeignKey('equipments.id'), nullable=False)
+    cycle_days = db.Column(db.Integer, nullable=False, default=7)
+    last_inspection_at = db.Column(db.DateTime)
+    next_due_at = db.Column(db.DateTime)
+    is_active = db.Column(db.Boolean, default=True)
+    created_at = db.Column(db.DateTime, default=datetime.datetime.utcnow)
+    equipment = db.relationship('Equipment', backref='inspection_plans')
+
+class InspectionRecord(db.Model):
+    __tablename__ = 'inspection_records'
+    id = db.Column(db.Integer, primary_key=True)
+    plan_id = db.Column(db.Integer, db.ForeignKey('inspection_plans.id'), nullable=False)
+    equipment_id = db.Column(db.Integer, db.ForeignKey('equipments.id'), nullable=False)
+    result = db.Column(db.String(20), nullable=False)
+    remark = db.Column(db.Text)
+    inspector = db.Column(db.String(80))
+    inspected_at = db.Column(db.DateTime, default=datetime.datetime.utcnow)
+    created_at = db.Column(db.DateTime, default=datetime.datetime.utcnow)
+    plan = db.relationship('InspectionPlan', backref='records')
+    equipment = db.relationship('Equipment')
+
+class MaintenanceOrder(db.Model):
+    __tablename__ = 'maintenance_orders'
+    id = db.Column(db.Integer, primary_key=True)
+    order_no = db.Column(db.String(50), unique=True, nullable=False)
+    equipment_id = db.Column(db.Integer, db.ForeignKey('equipments.id'), nullable=False)
+    inspection_record_id = db.Column(db.Integer, db.ForeignKey('inspection_records.id'))
+    description = db.Column(db.Text)
+    status = db.Column(db.String(20), default='pending')
+    assignee = db.Column(db.String(80))
+    created_at = db.Column(db.DateTime, default=datetime.datetime.utcnow)
+    completed_at = db.Column(db.DateTime)
+    equipment = db.relationship('Equipment', backref='maintenance_orders')
+    inspection_record = db.relationship('InspectionRecord')

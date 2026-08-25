@@ -44,6 +44,15 @@
           <div class="stat-label">待处理异常 Exceptions</div>
         </div>
       </div>
+      <div class="stat-card red">
+        <div class="stat-icon-wrapper danger-bg">
+          <el-icon><AlarmClock /></el-icon>
+        </div>
+        <div class="stat-content">
+          <div class="stat-value overdue-value">{{ overview.overdue_inspections || 0 }}</div>
+          <div class="stat-label">逾期未点检 Overdue</div>
+        </div>
+      </div>
     </div>
 
     <div class="chart-container">
@@ -70,7 +79,7 @@
 import { ref, onMounted, onUnmounted } from 'vue'
 import * as echarts from 'echarts'
 import api from '../api'
-import { Tickets, CircleCheck, Timer, Warning, Refresh } from '@element-plus/icons-vue'
+import { Tickets, CircleCheck, Timer, Warning, Refresh, AlarmClock } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
 
 const overview = ref<any>({})
@@ -295,6 +304,10 @@ function handleResize() {
 .stat-content {
   display: flex;
   flex-direction: column;
+}
+
+.overdue-value {
+  color: var(--color-danger);
 }
 
 .charts-row {

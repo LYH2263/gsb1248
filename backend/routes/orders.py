@@ -6,7 +6,7 @@ from functools import wraps
 import jwt
 
 from extensions import db, api
-from models import User, ProductionOrder, ProcessRecord, ExceptionRecord
+from models import User, ProductionOrder, ProcessRecord, ExceptionRecord, Equipment
 from schemas import order_schema, process_record_schema, exception_schema
 
 logger = logging.getLogger(__name__)
@@ -117,7 +117,15 @@ class ProcessRecordList(Resource):
             validated_data = process_record_schema.load(data)
         except ValidationError as err:
             return {'code': 400, 'message': '参数校验失败', 'errors': err.messages}, 400
-        
+
+        equipment_id = validated_data.get('equipment_id')
+        if equipment_id:
+            equipment = Equipment.query.get(equipment_id)
+            if not equipment:
+                return {'code': 400, 'message': '所选设备不存在'}, 400
+            if equipment.status == 'abnormal':
+                return {'code': 400, 'message': f'设备「{equipment.name}」状态异常，不能被新工序记录选用'}, 400
+
         try:
             record = ProcessRecord(**validated_data)
             db.session.add(record)

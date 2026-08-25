@@ -1,11 +1,12 @@
 import logging
+import datetime
 from flask import request, current_app
 from flask_restx import Resource
 from functools import wraps
 import jwt
 
 from extensions import db, api
-from models import User, ProductionOrder, ProcessRecord, ExceptionRecord, Product, Equipment, Employee
+from models import User, ProductionOrder, ProcessRecord, ExceptionRecord, Product, Equipment, Employee, InspectionPlan
 
 logger = logging.getLogger(__name__)
 
@@ -37,6 +38,19 @@ def token_required(f):
 class DashboardOverview(Resource):
     @token_required
     def get(self, current_user):
+        now = datetime.datetime.utcnow()
+        overdue_threshold = now - datetime.timedelta(hours=24)
+        plans = InspectionPlan.query.filter_by(is_active=True).all()
+        overdue_count = 0
+        for plan in plans:
+            if plan.next_due_at and plan.next_due_at < now:
+                overdue_count += 1
+                if plan.next_due_at < overdue_threshold:
+                    equipment = plan.equipment
+                    if equipment and equipment.status != 'abnormal':
+                        equipment.status = 'abnormal'
+        db.session.commit()
+
         total_orders = ProductionOrder.query.count()
         pending_orders = ProductionOrder.query.filter_by(status='pending').count()
         in_progress_orders = ProductionOrder.query.filter_by(status='in_progress').count()
@@ -56,7 +70,8 @@ class DashboardOverview(Resource):
                 'total_products': total_products,
                 'total_equipments': total_equipments,
                 'total_employees': total_employees,
-                'pending_exceptions': pending_exceptions
+                'pending_exceptions': pending_exceptions,
+                'overdue_inspections': overdue_count
             }
         }
 
