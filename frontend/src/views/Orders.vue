@@ -347,7 +347,8 @@ async function fetchBaseData() {
     api.get('/employees')
   ])
   if (p.data.code === 200) products.value = p.data.data
-  if (e.data.code === 200) equipments.value = e.data.data
+  // 异常状态设备不得被新工序记录选用，前端同步过滤
+  if (e.data.code === 200) equipments.value = e.data.data.filter((eq: any) => eq.status !== 'abnormal')
   if (emp.data.code === 200) employees.value = emp.data.data
 }
 

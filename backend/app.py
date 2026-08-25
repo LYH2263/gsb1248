@@ -1,11 +1,12 @@
 import os
 import logging
+import datetime
 from flask import Flask, jsonify
 from flask_cors import CORS
 from werkzeug.security import generate_password_hash
 
 from extensions import db, api, limiter
-from models import User, Product, Equipment, Employee, ProductionOrder
+from models import User, Product, Equipment, Employee, ProductionOrder, InspectionPlan
 
 logging.basicConfig(
     level=logging.INFO,
@@ -39,6 +40,7 @@ def create_app():
     import routes.catalog
     import routes.orders
     import routes.reports
+    import routes.inspection
     
     @app.errorhandler(401)
     def handle_unauthorized(error):
@@ -98,7 +100,25 @@ def init_seed_data():
             ProductionOrder(order_no='PO003', product_id=3, planned_qty=200, completed_qty=0, status='pending'),
         ]
         db.session.add_all(orders)
-        
+        db.session.flush()
+
+        now = datetime.datetime.utcnow()
+        inspection_plans = [
+            # E001: 正常在检周期内
+            InspectionPlan(equipment_id=1, cycle_days=7,
+                           last_inspected_at=now - datetime.timedelta(days=2),
+                           next_due_at=now + datetime.timedelta(days=5), status='active'),
+            # E002: 已到期但仍在 24h 宽限期内
+            InspectionPlan(equipment_id=2, cycle_days=7,
+                           last_inspected_at=now - datetime.timedelta(days=7, hours=6),
+                           next_due_at=now - datetime.timedelta(hours=6), status='active'),
+            # E003: 到期已超过 24h（首次巡检将触发 abnormal）
+            InspectionPlan(equipment_id=3, cycle_days=5,
+                           last_inspected_at=now - datetime.timedelta(days=6, hours=2),
+                           next_due_at=now - datetime.timedelta(days=1, hours=2), status='active'),
+        ]
+        db.session.add_all(inspection_plans)
+
         db.session.commit()
         logger.info('Database initialized with sample data')
 
