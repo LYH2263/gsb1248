@@ -1,0 +1,39 @@
+services:
+  db:
+    image: busybox
+    container_name: labelease_db
+    restart: unless-stopped
+    volumes:
+      - sqlite_data:/data
+    command: ["sh", "-c", "touch /data/labelease.db && sleep infinity"]
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: labelease_backend
+    restart: unless-stopped
+    ports:
+      - "3102:8000"
+    environment:
+      - DATABASE_PATH=/data/labelease.db
+      - JWT_SECRET=your-super-secret-jwt-key-change-in-production
+      - FLASK_ENV=production
+    volumes:
+      - sqlite_data:/data
+    depends_on:
+      - db
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: labelease_frontend
+    restart: unless-stopped
+    ports:
+      - "3101:3000"
+    depends_on:
+      - backend
+
+volumes:
+  sqlite_data:
