@@ -6,6 +6,7 @@ import jwt
 
 from extensions import db, api
 from models import User, ProductionOrder, ProcessRecord, ExceptionRecord, Product, Equipment, Employee
+from routes.inspection import sweep_overdue_inspections
 
 logger = logging.getLogger(__name__)
 
@@ -45,6 +46,8 @@ class DashboardOverview(Resource):
         total_equipments = Equipment.query.count()
         total_employees = Employee.query.count()
         pending_exceptions = ExceptionRecord.query.filter_by(status='pending').count()
+        # 逾期未点检数量（先执行巡检，确保逾期状态与设备停用同步）
+        overdue_inspections = sweep_overdue_inspections()
 
         return {
             'code': 200,
@@ -56,7 +59,8 @@ class DashboardOverview(Resource):
                 'total_products': total_products,
                 'total_equipments': total_equipments,
                 'total_employees': total_employees,
-                'pending_exceptions': pending_exceptions
+                'pending_exceptions': pending_exceptions,
+                'overdue_inspections': overdue_inspections
             }
         }
 

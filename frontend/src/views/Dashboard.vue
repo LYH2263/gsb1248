@@ -44,6 +44,15 @@
           <div class="stat-label">待处理异常 Exceptions</div>
         </div>
       </div>
+      <div class="stat-card">
+        <div class="stat-icon-wrapper warning-bg">
+          <el-icon><AlarmClock /></el-icon>
+        </div>
+        <div class="stat-content">
+          <div class="stat-value">{{ overview.overdue_inspections || 0 }}</div>
+          <div class="stat-label">逾期未点检 Overdue Inspections</div>
+        </div>
+      </div>
     </div>
 
     <div class="chart-container">
@@ -70,7 +79,7 @@
 import { ref, onMounted, onUnmounted } from 'vue'
 import * as echarts from 'echarts'
 import api from '../api'
-import { Tickets, CircleCheck, Timer, Warning, Refresh } from '@element-plus/icons-vue'
+import { Tickets, CircleCheck, Timer, Warning, Refresh, AlarmClock } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
 
 const overview = ref<any>({})
