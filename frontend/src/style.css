@@ -169,7 +169,7 @@ h6 {
 /* Stats Grid */
 .stats-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   gap: 24px;
   margin-bottom: 24px;
 }
@@ -234,6 +234,11 @@ h6 {
 .stat-card.blue::after,
 .stat-card:nth-child(4)::after {
   background-color: var(--color-info);
+}
+
+.stat-card.red::after,
+.stat-card:nth-child(5)::after {
+  background-color: var(--color-danger);
 }
 
 .stat-card .stat-value {

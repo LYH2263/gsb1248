@@ -1,11 +1,12 @@
 import os
 import logging
+import datetime
 from flask import Flask, jsonify
 from flask_cors import CORS
 from werkzeug.security import generate_password_hash
 
 from extensions import db, api, limiter
-from models import User, Product, Equipment, Employee, ProductionOrder
+from models import User, Product, Equipment, Employee, ProductionOrder, InspectionPlan
 
 logging.basicConfig(
     level=logging.INFO,
@@ -39,6 +40,7 @@ def create_app():
     import routes.catalog
     import routes.orders
     import routes.reports
+    import routes.inspection
     
     @app.errorhandler(401)
     def handle_unauthorized(error):
@@ -98,7 +100,24 @@ def init_seed_data():
             ProductionOrder(order_no='PO003', product_id=3, planned_qty=200, completed_qty=0, status='pending'),
         ]
         db.session.add_all(orders)
-        
+
+        now = datetime.datetime.utcnow()
+        inspection_plans = [
+            # 正常：5 天后到期
+            InspectionPlan(equipment_id=1, cycle_days=7,
+                           last_inspected_at=now - datetime.timedelta(days=2),
+                           next_due_at=now + datetime.timedelta(days=5)),
+            # 已逾期但未满 24 小时宽限期
+            InspectionPlan(equipment_id=2, cycle_days=7,
+                           last_inspected_at=now - datetime.timedelta(days=8),
+                           next_due_at=now - datetime.timedelta(hours=5)),
+            # 逾期超 24 小时：设备将被自动置为 abnormal
+            InspectionPlan(equipment_id=3, cycle_days=7,
+                           last_inspected_at=now - datetime.timedelta(days=10),
+                           next_due_at=now - datetime.timedelta(hours=48)),
+        ]
+        db.session.add_all(inspection_plans)
+
         db.session.commit()
         logger.info('Database initialized with sample data')
 
