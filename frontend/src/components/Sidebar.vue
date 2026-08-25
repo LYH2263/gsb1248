@@ -28,6 +28,10 @@
         <el-icon><Monitor /></el-icon>
         <span>设备管理</span>
       </el-menu-item>
+      <el-menu-item index="/inspection">
+        <el-icon><SetUp /></el-icon>
+        <span>设备点检</span>
+      </el-menu-item>
       <el-menu-item index="/employees">
         <el-icon><User /></el-icon>
         <span>员工管理</span>
@@ -43,7 +47,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
-import { DataAnalysis, Document, Box, Monitor, User, TrendCharts } from '@element-plus/icons-vue'
+import { DataAnalysis, Document, Box, Monitor, User, TrendCharts, SetUp } from '@element-plus/icons-vue'
 
 const route = useRoute()
 const activeMenu = computed(() => route.path)
