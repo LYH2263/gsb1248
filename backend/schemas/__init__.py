@@ -1,4 +1,4 @@
-from marshmallow import Schema, fields as ma_fields
+from marshmallow import Schema, fields as ma_fields, validate
 
 class UserLoginSchema(Schema):
     username = ma_fields.Str(required=True)
@@ -79,6 +79,40 @@ class ExceptionSchema(Schema):
     resolved_at = ma_fields.DateTime(allow_none=True)
     created_at = ma_fields.DateTime(dump_only=True)
 
+class InspectionPlanSchema(Schema):
+    id = ma_fields.Integer(dump_only=True)
+    equipment_id = ma_fields.Integer(required=True)
+    cycle_days = ma_fields.Integer(required=True)
+    last_inspected_at = ma_fields.DateTime(allow_none=True)
+    next_due_at = ma_fields.DateTime(allow_none=True)
+    remark = ma_fields.Str(allow_none=True)
+    created_at = ma_fields.DateTime(dump_only=True)
+    equipment = ma_fields.Nested(EquipmentSchema, dump_only=True)
+
+class InspectionRecordSchema(Schema):
+    id = ma_fields.Integer(dump_only=True)
+    plan_id = ma_fields.Integer(required=True)
+    equipment_id = ma_fields.Integer(dump_only=True)
+    result = ma_fields.Str(required=True, validate=validate.OneOf(['normal', 'abnormal']))
+    remark = ma_fields.Str(allow_none=True)
+    inspector = ma_fields.Str(allow_none=True)
+    inspected_at = ma_fields.DateTime(allow_none=True)
+    created_at = ma_fields.DateTime(dump_only=True)
+    equipment = ma_fields.Nested(EquipmentSchema, dump_only=True)
+
+class MaintenanceOrderSchema(Schema):
+    id = ma_fields.Integer(dump_only=True)
+    order_no = ma_fields.Str(dump_only=True)
+    equipment_id = ma_fields.Integer(allow_none=True)
+    inspection_record_id = ma_fields.Integer(allow_none=True)
+    description = ma_fields.Str(allow_none=True)
+    status = ma_fields.Str(allow_none=True)
+    assignee = ma_fields.Str(allow_none=True)
+    created_by = ma_fields.Str(allow_none=True)
+    completed_at = ma_fields.DateTime(allow_none=True)
+    created_at = ma_fields.DateTime(dump_only=True)
+    equipment = ma_fields.Nested(EquipmentSchema, dump_only=True)
+
 user_login_schema = UserLoginSchema()
 user_schema = UserSchema()
 product_schema = ProductSchema()
@@ -87,3 +121,6 @@ employee_schema = EmployeeSchema()
 order_schema = ProductionOrderSchema()
 process_record_schema = ProcessRecordSchema()
 exception_schema = ExceptionSchema()
+inspection_plan_schema = InspectionPlanSchema()
+inspection_record_schema = InspectionRecordSchema()
+maintenance_order_schema = MaintenanceOrderSchema()

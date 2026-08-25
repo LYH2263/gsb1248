@@ -173,7 +173,9 @@
         </el-form-item>
         <el-form-item label="设备" required>
           <el-select v-model="processForm.equipment_id" placeholder="选择设备" style="width: 100%">
-            <el-option v-for="e in equipments" :key="e.id" :label="e.name" :value="e.id" />
+            <el-option v-for="e in equipments" :key="e.id"
+              :label="e.status === 'abnormal' ? `${e.name}（异常停用）` : e.name"
+              :value="e.id" :disabled="e.status === 'abnormal'" />
           </el-select>
         </el-form-item>
         <el-form-item label="员工" required>

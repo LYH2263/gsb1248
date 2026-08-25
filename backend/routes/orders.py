@@ -6,10 +6,22 @@ from functools import wraps
 import jwt
 
 from extensions import db, api
-from models import User, ProductionOrder, ProcessRecord, ExceptionRecord
+from models import User, ProductionOrder, ProcessRecord, ExceptionRecord, Equipment
 from schemas import order_schema, process_record_schema, exception_schema
 
 logger = logging.getLogger(__name__)
+
+
+def assert_equipment_usable(equipment_id):
+    """Abnormal equipment (e.g. overdue inspection) must not be used in new process records."""
+    if not equipment_id:
+        return None
+    equipment = Equipment.query.get(equipment_id)
+    if not equipment:
+        return {'code': 400, 'message': '所选设备不存在'}, 400
+    if equipment.status == 'abnormal':
+        return {'code': 400, 'message': f'设备 {equipment.name} 状态异常（逾期未点检），不能用于新的工序记录'}, 400
+    return None
 
 # Readonly / dump-only keys that must never reach order_schema.load()
 ORDER_READONLY_KEYS = {'id', 'created_at', 'product'}
@@ -117,7 +129,11 @@ class ProcessRecordList(Resource):
             validated_data = process_record_schema.load(data)
         except ValidationError as err:
             return {'code': 400, 'message': '参数校验失败', 'errors': err.messages}, 400
-        
+
+        equipment_error = assert_equipment_usable(validated_data.get('equipment_id'))
+        if equipment_error:
+            return equipment_error
+
         try:
             record = ProcessRecord(**validated_data)
             db.session.add(record)
@@ -146,7 +162,12 @@ class ProcessRecordDetail(Resource):
             validated_data = process_record_schema.load(data, partial=True)
         except ValidationError as err:
             return {'code': 400, 'message': '参数校验失败', 'errors': err.messages}, 400
-        
+
+        if 'equipment_id' in validated_data:
+            equipment_error = assert_equipment_usable(validated_data.get('equipment_id'))
+            if equipment_error:
+                return equipment_error
+
         writable_fields = ['order_id', 'process_name', 'equipment_id', 'employee_id', 'planned_qty', 'good_qty', 'defect_qty', 'process_time', 'remark']
         for key, value in validated_data.items():
             if key in writable_fields:

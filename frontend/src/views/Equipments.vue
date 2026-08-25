@@ -70,6 +70,7 @@
         <el-form-item label="状态" prop="status">
           <el-radio-group v-model="form.status">
             <el-radio-button value="normal">正常</el-radio-button>
+            <el-radio-button value="abnormal">异常</el-radio-button>
             <el-radio-button value="fault">故障</el-radio-button>
             <el-radio-button value="maintenance">保养中</el-radio-button>
           </el-radio-group>
@@ -206,6 +207,7 @@ async function handleDelete(row: any) {
 function getStatusType(status: string) {
   const map: Record<string, string> = {
     normal: 'success',
+    abnormal: 'danger',
     fault: 'danger',
     maintenance: 'warning'
   }
@@ -215,6 +217,7 @@ function getStatusType(status: string) {
 function getStatusText(status: string) {
   const map: Record<string, string> = {
     normal: '正常',
+    abnormal: '异常',
     fault: '故障',
     maintenance: '保养中'
   }
