@@ -1,11 +1,14 @@
 import os
+import time
 import logging
+import threading
+import datetime
 from flask import Flask, jsonify
 from flask_cors import CORS
 from werkzeug.security import generate_password_hash
 
 from extensions import db, api, limiter
-from models import User, Product, Equipment, Employee, ProductionOrder
+from models import User, Product, Equipment, Employee, ProductionOrder, InspectionPlan
 
 logging.basicConfig(
     level=logging.INFO,
@@ -39,6 +42,7 @@ def create_app():
     import routes.catalog
     import routes.orders
     import routes.reports
+    import routes.inspection
     
     @app.errorhandler(401)
     def handle_unauthorized(error):
@@ -55,8 +59,30 @@ def create_app():
     with app.app_context():
         db.create_all()
         init_seed_data()
-    
+        from routes.inspection import sync_overdue_status
+        sync_overdue_status()
+
+    start_overdue_scheduler(app)
+
     return app
+
+
+def start_overdue_scheduler(app, interval_seconds=3600):
+    """Background daemon: periodically auto-mark equipment abnormal for overdue inspections."""
+    def run():
+        while True:
+            time.sleep(interval_seconds)
+            try:
+                with app.app_context():
+                    from routes.inspection import sync_overdue_status
+                    if sync_overdue_status():
+                        logger.info('Overdue inspection auto-check: equipment status updated')
+            except Exception:
+                logger.exception('Overdue inspection auto-check failed')
+
+    thread = threading.Thread(target=run, daemon=True, name='overdue-inspection-checker')
+    thread.start()
+    logger.info('Overdue inspection auto-check scheduler started')
 
 
 def init_seed_data():
@@ -83,7 +109,22 @@ def init_seed_data():
         ]
         db.session.add_all(equipments)
         db.session.flush()
-        
+
+        now = datetime.datetime.utcnow()
+        inspection_plans = [
+            InspectionPlan(equipment_id=equipments[0].id, cycle_days=7,
+                           last_inspected_at=now - datetime.timedelta(days=10),
+                           next_due_at=now - datetime.timedelta(days=3),
+                           remark='初始化计划：已逾期超24小时'),
+            InspectionPlan(equipment_id=equipments[1].id, cycle_days=7,
+                           last_inspected_at=now - datetime.timedelta(days=4),
+                           next_due_at=now + datetime.timedelta(days=3)),
+            InspectionPlan(equipment_id=equipments[2].id, cycle_days=30,
+                           last_inspected_at=now - datetime.timedelta(days=10),
+                           next_due_at=now + datetime.timedelta(days=20)),
+        ]
+        db.session.add_all(inspection_plans)
+
         employees = [
             Employee(emp_no='EMP001', name='张三', team='A组', skill_level='高级', phone='13800138001'),
             Employee(emp_no='EMP002', name='李四', team='A组', skill_level='中级', phone='13800138002'),

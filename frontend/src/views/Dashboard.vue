@@ -44,6 +44,15 @@
           <div class="stat-label">待处理异常 Exceptions</div>
         </div>
       </div>
+      <div class="stat-card red">
+        <div class="stat-icon-wrapper danger-bg">
+          <el-icon><AlarmClock /></el-icon>
+        </div>
+        <div class="stat-content">
+          <div class="stat-value">{{ inspectionStats.overdue_count || 0 }}</div>
+          <div class="stat-label">逾期未点检 Overdue</div>
+        </div>
+      </div>
     </div>
 
     <div class="chart-container">
@@ -70,10 +79,12 @@
 import { ref, onMounted, onUnmounted } from 'vue'
 import * as echarts from 'echarts'
 import api from '../api'
-import { Tickets, CircleCheck, Timer, Warning, Refresh } from '@element-plus/icons-vue'
+import { getInspectionStats } from '../api/inspection'
+import { Tickets, CircleCheck, Timer, Warning, AlarmClock, Refresh } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
 
 const overview = ref<any>({})
+const inspectionStats = ref<any>({})
 const trendChartRef = ref<HTMLElement>()
 const orderChartRef = ref<HTMLElement>()
 const exceptionChartRef = ref<HTMLElement>()
@@ -100,6 +111,17 @@ async function fetchOverview() {
     }
   } catch (error) {
     console.error('获取看板数据失败', error)
+  }
+}
+
+async function fetchInspectionStats() {
+  try {
+    const response = await getInspectionStats()
+    if (response.data.code === 200) {
+      inspectionStats.value = response.data.data
+    }
+  } catch (error) {
+    console.error('获取点检统计失败', error)
   }
 }
 
@@ -236,7 +258,7 @@ function updateOrderChart() {
 
 const refreshData = async () => {
     loading.value = true
-    await Promise.all([fetchOverview(), fetchTrendData(), fetchExceptionData()])
+    await Promise.all([fetchOverview(), fetchTrendData(), fetchExceptionData(), fetchInspectionStats()])
     loading.value = false
     ElMessage.success('数据已更新')
 }
@@ -266,6 +288,21 @@ function handleResize() {
 .header-actions {
     display: flex;
     align-items: center;
+}
+
+.stats-grid {
+    grid-template-columns: repeat(5, 1fr);
+}
+
+@media (max-width: 1400px) {
+    .stats-grid {
+        grid-template-columns: repeat(3, 1fr);
+    }
+}
+
+.stat-card.red::after,
+.stat-card:nth-child(5)::after {
+    background-color: var(--color-danger);
 }
 
 .stat-card {
