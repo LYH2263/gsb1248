@@ -207,7 +207,8 @@ function getStatusType(status: string) {
   const map: Record<string, string> = {
     normal: 'success',
     fault: 'danger',
-    maintenance: 'warning'
+    maintenance: 'warning',
+    abnormal: 'danger'
   }
   return map[status] || 'info'
 }
@@ -216,7 +217,8 @@ function getStatusText(status: string) {
   const map: Record<string, string> = {
     normal: '正常',
     fault: '故障',
-    maintenance: '保养中'
+    maintenance: '保养中',
+    abnormal: '异常停用'
   }
   return map[status] || status
 }

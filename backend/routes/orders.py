@@ -6,8 +6,9 @@ from functools import wraps
 import jwt
 
 from extensions import db, api
-from models import User, ProductionOrder, ProcessRecord, ExceptionRecord
+from models import User, ProductionOrder, ProcessRecord, ExceptionRecord, Equipment
 from schemas import order_schema, process_record_schema, exception_schema
+from routes.inspection import sweep_overdue_inspections
 
 logger = logging.getLogger(__name__)
 
@@ -117,7 +118,15 @@ class ProcessRecordList(Resource):
             validated_data = process_record_schema.load(data)
         except ValidationError as err:
             return {'code': 400, 'message': '参数校验失败', 'errors': err.messages}, 400
-        
+
+        # 同步执行逾期巡检后，拦截 abnormal 状态设备用于新工序
+        sweep_overdue_inspections()
+        equipment_id = validated_data.get('equipment_id')
+        if equipment_id:
+            equipment = Equipment.query.get(equipment_id)
+            if equipment and equipment.status == 'abnormal':
+                return {'code': 400, 'message': f'设备 {equipment.name} 处于异常停用状态，不可用于新工序记录'}, 400
+
         try:
             record = ProcessRecord(**validated_data)
             db.session.add(record)
